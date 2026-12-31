@@ -117,7 +117,7 @@ if(f){const T=JSON.parse($('#brief-data').textContent),nom=$('#b-name'),act=$('#
   try{const s=JSON.parse(sessionStorage.getItem('wbn-brief')||'null');if(s)all.forEach((e,i)=>{if(s[i]!=null)e.value=s[i];if(e.selectedIndex===-1)e.selectedIndex=0})}catch(e){}
   const t=e=>e.options[e.selectedIndex].text,upd=()=>{
     const m=T.tpl.replace('{who}',t(act)).replace('{need}',t(need)).replace('{when}',t(when)).replace('{name}',()=>nom.value.trim()?T.name.replace('{n}',()=>nom.value.trim()):T.hello)+(more.value.trim()?'\n\n'+more.value.trim():'');
-    $('#wa-live').textContent=m;$('#wa').href='https://wa.me/212687943019?text='+encodeURIComponent(m);
+    $('#wa-live').textContent=m;$('#wa').href='https://wa.me/212709415380?text='+encodeURIComponent(m);
     $('#mail').href='mailto:contact@webuiltnext.com?subject='+encodeURIComponent(T.subject)+'&body='+encodeURIComponent(m);
     try{sessionStorage.setItem('wbn-brief',JSON.stringify(all.map(e=>e.value)))}catch(e){}};
   all.forEach(e=>e.addEventListener('input',upd));f.addEventListener('submit',e=>{e.preventDefault();$('#wa').click()});
