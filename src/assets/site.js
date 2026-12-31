@@ -18,20 +18,24 @@ if(nl.length){const io=new IntersectionObserver(es=>es.forEach(e=>{const a=nl.fi
 const root=document.documentElement,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},jobs=[];
 const wk=$('.work');
 if(wk&&!calm&&innerHeight>=560){
-  const st=$('.work-stage',wk),cs=$$('.cap',wk),N=cs.length;let cur=-1;wk.classList.add('on');wk.style.setProperty('--n',N);
+  const st=$('.work-stage',wk),cs=$$('.cap',wk),N=cs.length;let here=0;wk.classList.add('on');wk.style.setProperty('--n',N);
   const at=i=>wk.getBoundingClientRect().top+scrollY+(wk.offsetHeight-innerHeight)*(i+.02)/(N-1+.04);
   jobs.push(()=>{const b=wk.getBoundingClientRect(),vh=innerHeight;if(b.bottom<-vh||b.top>vh*1.5)return;
     const f=clamp(-b.top/(b.height-vh))*(N-1+.04)-.02,tall=st.clientHeight>st.clientWidth;
     const L=(tall?st.clientHeight:st.clientWidth),gap=tall?6:Math.max(8,L*.009),thin=tall?Math.min(42,L*.056):Math.max(46,L*.044),open=L-(thin+gap)*(N-1);
     st.style.setProperty('--open',open+'px');
     /* opening amounts: two neighbours trade width, the total never changes */
-    const lo=Math.max(0,Math.min(N-1,Math.floor(f))),k=ss(.34,.66,f-lo),pk=lo+k;
-    cs.forEach((c,i)=>{const o=i===lo?1-k:i===lo+1?k:0,d=Math.abs(i-pk),size=thin+(open-thin)*o,cross=o>.0?1-(1-o)*.12:Math.max(.44,.88-(d-1)*.115);
+    const lo=Math.max(0,Math.min(N-1,Math.floor(f))),k=ss(.34,.66,f-lo),pk=here=lo+k;
+    cs.forEach((c,i)=>{c.classList.toggle('near',Math.abs(i-pk)<1);const o=i===lo?1-k:i===lo+1?k:0,d=Math.abs(i-pk),size=thin+(open-thin)*o,cross=o>.0?1-(1-o)*.12:Math.max(.44,.88-(d-1)*.115);
       c.style.cssText=`--c:${c.dataset.c};`+(tall?`height:${size}px;width:${Math.max(cross,.62)*100}%`:`width:${size}px;height:${cross*100}%`)+`;border-radius:${thin/2+(36-Math.min(36,thin/2))*o}px`;
       const inn=c.firstElementChild,vis=ss(.55,.95,o);inn.style.opacity=vis;inn.style.visibility=vis>.02?'visible':'hidden';c.lastElementChild.style.opacity=1-ss(0,.3,o);c.lastElementChild.style.visibility=o>.5?'hidden':'visible';
       if(o>.05){const go=clamp((f-i+(i?.42:0))/(i?.84:.42));$$('img[data-pan]',c).forEach(m=>{const v=m.parentNode.clientHeight,mx=Math.max(0,m.clientHeight-v);m.style.transform=`translateY(${-Math.min(mx,v*1.15)*ss(.12,1,go)}px)`})}});
   });
   cs.forEach((c,i)=>c.lastElementChild.addEventListener('click',()=>scrollTo({top:at(i),behavior:'smooth'})));
+  /* captures: the open project first, then the others one project at a time, nearest first */
+  const left=cs.map((c,i)=>[i,$$('.shots img',c)]);
+  new IntersectionObserver(async(e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();
+    while(left.length){left.sort((a,b)=>Math.abs(a[0]-here)-Math.abs(b[0]-here));await Promise.all(left.shift()[1].map(m=>{m.loading='eager';return m.decode().catch(()=>{})}))}},{rootMargin:'120% 0px'}).observe(wk);
 }
 /* method: one site goes from brief to live, wiped in by a neon bar */
 const mk=$('.make');
@@ -72,7 +76,8 @@ if(ct&&!calm){const K='wbn-curtain';let from=null;try{from=sessionStorage.getIte
 /* automation demo */
 const dm=$('.demo');
 if(dm){const D=JSON.parse($('#demo-data').textContent),box=$('.msgs'),li=$$('.bars li'),facts=i=>D[i].data.forEach((x,k)=>{$('small',li[k]).textContent=x}),nm=$('#chat-name'),tabs=$$('.tabs button');let run=0,cur=0,started=false;
-  const add=(m,anim)=>{const p=document.createElement('p');p.textContent=m[1];if(m[0])p.className='us';if(anim)p.classList.add('new');box.append(p);while(box.scrollHeight>box.clientHeight&&box.children.length>1)box.firstChild.remove();};
+  const add=(m,anim)=>{const p=document.createElement('p');p.textContent=m[1];if(m[0])p.className='us';if(anim)p.classList.add('new');box.append(p);/* messages stack from the bottom: drop the oldest once it passes the top edge */
+    while(box.children.length>1&&box.firstElementChild.getBoundingClientRect().top<box.getBoundingClientRect().top+10)box.firstElementChild.remove();};
   const wait=t=>new Promise(r=>setTimeout(r,t));
   const full=i=>{run++;cur=i;facts(i);nm.textContent=D[i].name;box.replaceChildren();li.forEach(x=>x.classList.add('on'));D[i].msgs.forEach(m=>add(m))};
   const play=async i=>{const me=++run;cur=i;li.forEach(x=>x.classList.remove('on'));facts(i);nm.textContent=D[i].name;box.replaceChildren();li.forEach(x=>x.classList.remove('on'));
