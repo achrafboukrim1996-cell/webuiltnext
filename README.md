@@ -6,6 +6,7 @@
 - `build.mjs` : fabrique les pages. Après une modification, lancez `node build.mjs`.
 - `pages.json` : la date du dernier vrai changement de chaque page, pour le plan du site. Écrit tout seul par `build.mjs`, à garder dans Git.
 - `src/assets/` : styles, scripts, polices, logos et captures des projets. `p/*-s.webp` : versions légères des captures. `share/` : images affichées quand un lien est partagé.
+- `src/assets/v/` : les films 3D. Pour chaque film : `N.webp` (première image), `N.webm` (ordinateur, 1920 x 1080), `N-m.mp4` (téléphone, 960 x 540). Leur place est réglée dans `build.mjs` (`FILMS`, `EXPF`, `SVF`). Un nouveau film = un nouveau nom de fichier, car les navigateurs gardent les vidéos un mois.
 
 Voir le site en local : `npx.cmd http-server dist -c-1` (sur Mac ou Linux : `npx http-server dist -c-1`), puis http://127.0.0.1:8080
 
