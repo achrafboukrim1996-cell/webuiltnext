@@ -101,17 +101,17 @@ const boot=()=>{
 
   const stage=root.querySelector('.stage'),lines=[...root.querySelectorAll('h1 span')],tc=document.createElement('canvas');
   const copy=root.querySelector('.hero-copy'),h1=root.querySelector('h1'),LOGO=[160,72,0,72,160];   /* tops of the bars in the logo */
-  let W=0,H=0,asp=1,q=1,wide=true,dirty=true;
+  let W=0,H=0,low=-.66,asp=1,q=1,wide=true,dirty=true;
   const bars=LOGO.map((_,i)=>({x:0,y:0,h:0,r:0,vy:0,oy:0,tx:0,tz:0,dly:Math.abs(i-2)*.09}));
   const mouse={x:9,y:9,on:0};
   const size=()=>{
-    W=stage.clientWidth;H=stage.clientHeight;asp=W/H;wide=asp>1.05;
+    W=stage.clientWidth;H=stage.clientHeight;asp=W/H;wide=asp>1.05;low=1-2*(copy.offsetTop-34)/H;
     const d=Math.min(devicePixelRatio||1,wide?1.5:2)*q;cv.width=Math.round(W*d);cv.height=Math.round(H*d);gl.viewport(0,0,cv.width,cv.height);
     /* headline -> texture, at the exact place of the real <h1> */
     const moved=h1.style.translate;h1.style.translate='none';const td=Math.min(devicePixelRatio||1,2);tc.width=Math.min(4096,Math.round(W*td));tc.height=Math.round(H*td);
     const c=tc.getContext('2d'),s=tc.width/W,b=stage.getBoundingClientRect();c.fillStyle='#000';c.fillRect(0,0,tc.width,tc.height);c.textBaseline='alphabetic';
     for(const l of lines){const st=getComputedStyle(l),r=l.getBoundingClientRect(),fs=parseFloat(st.fontSize);
-      c.font=`800 ${fs*s}px Manrope, Arial, sans-serif`;if('letterSpacing'in c)c.letterSpacing=parseFloat(st.letterSpacing)*s+'px';
+      c.font=`800 ${fs*s}px Manrope, Arial, sans-serif`;if('letterSpacing'in c)c.letterSpacing=parseFloat(st.letterSpacing)*s+'px';if('wordSpacing'in c)c.wordSpacing=(parseFloat(st.wordSpacing)||0)*s+'px';
       c.fillStyle=l.dataset.c;const m=c.measureText(l.textContent);
       const asc=m.fontBoundingBoxAscent,desc=m.fontBoundingBoxDescent;
       c.fillText(l.textContent,(r.left-b.left)*s,(r.top-b.top+r.height/2)*s+(asc-desc)/2);}
@@ -122,8 +122,9 @@ const boot=()=>{
   const draw=now=>{
     const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000,fixed=still.matches;
     const rect=root.getBoundingClientRect(),P=cl(-rect.top/Math.max(1,rect.height-H));
-    const s=wide?Math.min(.00305,asp*.00205):Math.min(.0023,asp*2*.86/537),r=44.5*s,gap=(wide?126:112)*s;
-    const cx=0,cy=wide?.13:.36,floor=wide?-.80:-.44;
+    /* wide screens: the bars fit between the nav (100px) and the text at the bottom (low) */
+    const top=1-200/H,s=wide?Math.min(.00305,asp*.00205,(top-low)/490):Math.min(.0023,asp*2*.86/537),r=44.5*s,gap=(wide?126:112)*s;
+    const cx=0,cy=wide?Math.min(.13,top-245*s):.36,floor=wide?-.80:-.44;
     const gather=ss(.02,.42,P),grow=ss(.30,.86,P),lit=fixed?1:ss(.35,1.7,t);
     const turn=Math.sin(Math.min(1,P/.62)*Math.PI)*.62,goalYaw=(fixed?0:Math.sin(t*.35)*.10+(mouse.on?mouse.x/asp*.22:0))+turn;yaw=fixed?goalYaw:yaw+(goalYaw-yaw)*Math.min(1,dt*5);const Y=yaw*(1-grow),co=Math.cos(Y),si=Math.sin(Y),push=gather*(1-grow)*.55;
     bars.forEach((b,i)=>{
@@ -152,7 +153,7 @@ const boot=()=>{
     if(++frames>20&&now-f0>30){if(++slow>25&&q>.5){q-=.2;slow=0;frames=0;size();}}
     requestAnimationFrame(loop);};
   size();root.classList.add('live');requestAnimationFrame(loop);
-  new ResizeObserver(()=>{size();if(still.matches)draw(performance.now())}).observe(stage);
+  const ro=new ResizeObserver(()=>{size();if(still.matches)draw(performance.now())});ro.observe(stage);ro.observe(copy);
   new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!seen){seen=true;last=performance.now();requestAnimationFrame(loop)}else seen=v}).observe(root);
   addEventListener('scroll',()=>{if(still.matches&&seen)draw(performance.now())},{passive:true});
   if(matchMedia('(hover:hover)').matches){root.addEventListener('pointermove',e=>{const b=stage.getBoundingClientRect();mouse.x=((e.clientX-b.left)/W*2-1)*asp;mouse.y=1-(e.clientY-b.top)/H*2;mouse.on=1});root.addEventListener('pointerleave',()=>mouse.on=0);}

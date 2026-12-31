@@ -10,6 +10,10 @@ if(bg){const set=o=>{mn.classList.toggle('open',o);bg.setAttribute('aria-expande
   addEventListener('keydown',e=>{if(e.key==='Escape'&&mn.classList.contains('open')){set(false);bg.focus()}});
   matchMedia('(min-width:1001px)').addEventListener('change',e=>e.matches&&set(false));}
 
+/* the nav underlines the section on screen */
+const nl=$$('.nav>a[href^="#"]:not(.logo,.btn)').map(a=>[document.getElementById(a.hash.slice(1)),a]).filter(x=>x[0]);
+if(nl.length){const io=new IntersectionObserver(es=>es.forEach(e=>{const a=nl.find(x=>x[0]===e.target)[1];e.isIntersecting?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')}),{rootMargin:'-45% 0px -54% 0px'});nl.forEach(x=>io.observe(x[0]))}
+
 /* projects: seven bars, the one you scroll to opens. The peak of the logo follows it. */
 const root=document.documentElement,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},jobs=[];
 const wk=$('.work');

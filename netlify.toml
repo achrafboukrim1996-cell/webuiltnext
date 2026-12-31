@@ -1,2 +1,15 @@
 [build]
+  command = "node build.mjs"
   publish = "dist"
+
+# Fonts never change: browsers can keep them.
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Project captures can be replaced: keep them for a day.
+[[headers]]
+  for = "/assets/p/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
