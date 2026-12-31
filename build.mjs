@@ -71,5 +71,6 @@ if(!PV){
   page(T.fr,{file:'404.html',title:'Page introuvable | WeBuiltNext',desc:T.fr.desc,body:()=>`<section class="lost"><h1>${T.fr.lost[0]}</h1><p><a class="btn dark" href="/">${T.fr.lost[1]}</a></p></section>`});
   const f=path.join(out,'404.html');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/<link rel="canonical"[^>]*>/,'<meta name="robots" content="noindex">').replace('<head>','<head><base href="/">').replace('href="#main"','href="/404.html#main"'));
   fs.writeFileSync(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u=>`<url><loc>${SITE+u.replace(/index\.html$/,'')}</loc></url>`).join('')}</urlset>`);
-  fs.writeFileSync(path.join(out,'robots.txt'),`User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);}
+  fs.writeFileSync(path.join(out,'robots.txt'),`User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
+  fs.writeFileSync(path.join(out,'.htaccess'),'ErrorDocument 404 /404.html\n');}
 console.log(out,urls.length,'pages');
