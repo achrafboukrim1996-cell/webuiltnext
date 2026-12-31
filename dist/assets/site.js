@@ -60,7 +60,7 @@ if(!calm){$$('main h2').forEach(h=>{if(h.getBoundingClientRect().top<innerHeight
       const v=ss(.56,.8,f);ag.style.setProperty('--v',v);tx.style.opacity=v;tx.style.transform=`translateY(${(1-v)*70}px)`;});}
   /* section edges: neon bars hang over the next section, or rise into the one before */
   $$('.drip').forEach(d=>{const up=!!d.closest('.go'),cs=$$('i',d),K=[.55,.82,1,.82,.55];jobs.push(()=>{const b=d.parentNode.getBoundingClientRect(),H=innerHeight,y=up?b.top:b.bottom;if(y<-H*.6||y>H*1.6)return;
-    const q=clamp((H*1.05-y)/(H*.8));cs.forEach((c,i)=>c.style.height=Math.max(0,(up?1-q:q)*K[i]*H*.42)+'px')})});}
+    const q=clamp((H*1.05-y)/(H*.8));cs.forEach((c,i)=>c.style.height=Math.max(0,(up?1-q:q)*K[i]*H*(d.dataset.r||.42))+'px')})});}
 $$('.panel').forEach(p=>new IntersectionObserver(e=>p.classList.toggle('run',e[0].isIntersecting),{threshold:.15}).observe(p));
 if(jobs.length){let tick=false;const run=()=>{tick=false;jobs.forEach(j=>j())},ask=()=>{if(!tick){tick=true;requestAnimationFrame(run)}};
   addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);addEventListener('load',run);run();}
@@ -99,6 +99,14 @@ if(f){const T=JSON.parse($('#brief-data').textContent),nom=$('#b-name'),act=$('#
     try{sessionStorage.setItem('wbn-brief',JSON.stringify(all.map(e=>e.value)))}catch(e){}};
   all.forEach(e=>e.addEventListener('input',upd));f.addEventListener('submit',e=>{e.preventDefault();$('#wa').click()});
   $$('[data-need]').forEach(a=>a.addEventListener('click',()=>{need.value=a.dataset.need;upd()}));upd();}
+
+/* pages without the form: remember the service, the contact sentence starts with it */
+else $$('a[data-need]').forEach(a=>a.addEventListener('click',()=>{try{const s=JSON.parse(sessionStorage.getItem('wbn-brief')||'[]');for(let i=0;i<5;i++)s[i]??=null;s[2]=a.dataset.need;sessionStorage.setItem('wbn-brief',JSON.stringify(s))}catch(e){}}));
+
+/* arriving from another page on a section (#contact): be there at once, do not scroll through the whole page */
+const nv=performance.getEntriesByType('navigation')[0],tg=location.hash.length>1&&document.getElementById(location.hash.slice(1));
+if(tg&&(!nv||nv.type==='navigate')){let mine=true;const to=()=>{if(!mine)return;root.style.scrollBehavior='auto';tg.scrollIntoView();requestAnimationFrame(()=>root.style.scrollBehavior='')};
+  ['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,()=>mine=false,{once:true,passive:true}));to();addEventListener('load',()=>{to();setTimeout(()=>{to();mine=false},120)})}
 
 /* footer bars follow the pointer */
 const w=$('.word');

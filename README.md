@@ -2,13 +2,21 @@
 
 - `dist/` : le site prêt à mettre en ligne. Envoyez tout son contenu à la racine de webuiltnext.com.
 - `content.mjs` : tous les textes, en français et en anglais, et la liste des projets.
+- `services.mjs` : les pages de services (création de site web, e-commerce, WhatsApp et IA, application, SEO, riad et hôtel), en français et en anglais.
 - `build.mjs` : fabrique les pages. Après une modification, lancez `node build.mjs`.
-- `src/assets/` : styles, scripts, polices, logos et captures des projets.
+- `pages.json` : la date du dernier vrai changement de chaque page, pour le plan du site. Écrit tout seul par `build.mjs`, à garder dans Git.
+- `src/assets/` : styles, scripts, polices, logos et captures des projets. `p/*-s.webp` : versions légères des captures. `share/` : images affichées quand un lien est partagé.
 
 Voir le site en local : `npx.cmd http-server dist -c-1` (sur Mac ou Linux : `npx http-server dist -c-1`), puis http://127.0.0.1:8080
 
 ## À faire avant la mise en ligne
 1. Compléter le nom de la structure, l'adresse, l'ICE et l'IF sur cette même page.
+
+## Référencement (SEO)
+- Une page de service = une recherche réelle. Avant d'en ajouter une, vérifier qu'elle dit autre chose que les pages existantes. Pas de copies par ville : Google les traite comme du spam.
+- Titre : 60 caractères environ. Description : 155 au plus.
+- Faits à relire de temps en temps dans `services.mjs` : paiement par carte (CMI), chiffres de l'ANRT, règles de WhatsApp.
+- Après la mise en ligne : déclarer `https://webuiltnext.com/sitemap.xml` dans Google Search Console, puis créer la fiche Google de l'entreprise avec les mêmes nom, adresse et téléphone que sur le site.
 
 ## Dans Visual Studio Code
 1. Ouvrir le dossier du projet (Fichier > Ouvrir le dossier).
