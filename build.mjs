@@ -111,6 +111,8 @@ if(!PV){
   fs.writeFileSync(memo,JSON.stringify(now,null,1)+'\n');
   fs.writeFileSync(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(([u,im])=>`<url><loc>${SITE+clean(u)}</loc><lastmod>${now['/'+clean(u)].d}</lastmod>${(im||[]).map(n=>`<image:image><image:loc>${SITE}assets/p/${n}.webp</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>\n`);
   fs.writeFileSync(path.join(out,'robots.txt'),`User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
+  /* how long browsers keep files. In dist/, so it works whatever the way the site is published */
+  fs.writeFileSync(path.join(out,'_headers'),[['fonts','max-age=31536000, immutable'],['v','max-age=2592000'],['p','max-age=86400']].map(([k,v])=>`/assets/${k}/*\n  Cache-Control: public, ${v}\n`).join(''));
   fs.writeFileSync(path.join(out,'.htaccess'),'ErrorDocument 404 /404.html\n');}
 fs.writeFileSync(path.join(out,'site.webmanifest'),JSON.stringify({name:'WeBuiltNext',short_name:'WeBuiltNext',start_url:'./',display:'browser',background_color:'#000000',theme_color:'#000000',icons:[192,512].map(n=>({src:`assets/brand/icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png'}))}));
 console.log(out,urls.length,'pages');

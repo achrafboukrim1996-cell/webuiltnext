@@ -10,8 +10,8 @@
 
 Voir le site en local : `npx.cmd http-server dist -c-1` (sur Mac ou Linux : `npx http-server dist -c-1`), puis http://127.0.0.1:8080
 
-## À faire avant la mise en ligne
-1. Compléter le nom de la structure, l'adresse, l'ICE et l'IF sur cette même page.
+## À compléter dans les mentions légales
+1. Nom de la structure, adresse, ICE et IF : `content.mjs`, `legalHtml`, en français et en anglais. Rien n'est affiché à la place tant que ces informations manquent.
 
 ## Référencement (SEO)
 - Une page de service = une recherche réelle. Avant d'en ajouter une, vérifier qu'elle dit autre chose que les pages existantes. Pas de copies par ville : Google les traite comme du spam.

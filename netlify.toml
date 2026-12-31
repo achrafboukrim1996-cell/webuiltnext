@@ -1,21 +1,4 @@
+# Cache rules are in dist/_headers, written by build.mjs.
 [build]
   command = "node build.mjs"
   publish = "dist"
-
-# Fonts never change: browsers can keep them.
-[[headers]]
-  for = "/assets/fonts/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-
-# 3D films: heavy files that rarely change. To replace one, give it a new name.
-[[headers]]
-  for = "/assets/v/*"
-  [headers.values]
-    Cache-Control = "public, max-age=2592000"
-
-# Project captures can be replaced: keep them for a day.
-[[headers]]
-  for = "/assets/p/*"
-  [headers.values]
-    Cache-Control = "public, max-age=86400"
