@@ -14,8 +14,7 @@ if(bg){const set=o=>{mn.classList.toggle('open',o);bg.setAttribute('aria-expande
 const nl=$$('.nav>a[href^="#"]:not(.logo,.btn)').map(a=>[document.getElementById(a.hash.slice(1)),a]).filter(x=>x[0]);
 if(nl.length){const io=new IntersectionObserver(es=>es.forEach(e=>{const a=nl.find(x=>x[0]===e.target)[1];e.isIntersecting?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')}),{rootMargin:'-45% 0px -54% 0px'});nl.forEach(x=>io.observe(x[0]))}
 
-/* projects: seven bars, the one you scroll to opens. The peak of the logo follows it. */
-const root=document.documentElement,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},jobs=[];
+const root=document.documentElement,jobs=[];
 /* 3D films. The page carries the first image; the video is added when it comes near, and moves only on screen.
    Every .pause button stops or starts all the films. Data saver, very slow connections and reduced motion: still images until someone presses play. */
 const net=navigator.connection||{},films=$$('[data-film]'),pb=$$('.pause'),light=calm||net.saveData||/2g/.test(net.effectiveType||'');
@@ -28,32 +27,66 @@ const reel=f=>{if(f.v)return f.v;const im=$('img',f),v=f.v=document.createElemen
   v.addEventListener('loadeddata',()=>{const go=()=>f.classList.add('on');if(t){v.addEventListener('seeked',go,{once:true});v.currentTime=t}else go()},{once:true});
   im.after(v);return v};
 const say=()=>pb.forEach(b=>{b.textContent=b.dataset.say.split('|')[on?0:1]});
-const sync=()=>{films.forEach(f=>{if(on&&f.near)reel(f);if(!f.v)return;if(on&&f.see)f.v.play().catch(e=>{if(e.name==='NotAllowedError'&&on){on=false;sync()}});else f.v.pause()});say()};
+let wait=0;
+const sync=()=>{/* one new video at a time, those on screen first: starting several at once freezes the page for a moment */const due=on?films.filter(f=>f.near&&!f.v):[];if(due.length&&!wait){reel(due.find(f=>f.see)||due[0]);if(due.length>1)wait=setTimeout(()=>{wait=0;sync()},280)}
+  films.forEach(f=>{if(!f.v)return;if(on&&f.see)f.v.play().catch(e=>{if(e.name==='NotAllowedError'&&on){on=false;sync()}});else f.v.pause()});say()};
 if(films.length){pb.forEach(b=>{b.hidden=false;b.addEventListener('click',()=>{on=!on;if(!light)try{sessionStorage.setItem('wbn-still',on?'0':'1')}catch(e){}sync()})});say();
   const start=()=>{const eye=(k,o)=>{const io=new IntersectionObserver(es=>{es.forEach(e=>e.target[k]=e.isIntersecting);sync()},o);films.forEach(f=>io.observe(f))};eye('near',{rootMargin:'60% 0px'});eye('see',{threshold:.3})};
   document.readyState==='complete'?start():addEventListener('load',start,{once:true});}
-const wk=$('.work');
-if(wk&&!calm&&innerHeight>=560){
-  const st=$('.work-stage',wk),cs=$$('.cap',wk),N=cs.length;let here=0;wk.classList.add('on');wk.style.setProperty('--n',N);
-  const at=i=>wk.getBoundingClientRect().top+scrollY+(wk.offsetHeight-innerHeight)*(i+.02)/(N-1+.04);
-  jobs.push(()=>{const b=wk.getBoundingClientRect(),vh=innerHeight;if(b.bottom<-vh||b.top>vh*1.5)return;
-    const f=clamp(-b.top/(b.height-vh))*(N-1+.04)-.02,tall=st.clientHeight>st.clientWidth;
-    const L=(tall?st.clientHeight:st.clientWidth),gap=tall?6:Math.max(8,L*.009),thin=tall?Math.min(42,L*.056):Math.max(46,L*.044),open=L-(thin+gap)*(N-1);
-    st.style.setProperty('--open',open+'px');
-    /* opening amounts: two neighbours trade width, the total never changes */
-    const lo=Math.max(0,Math.min(N-1,Math.floor(f))),k=ss(.34,.66,f-lo),pk=here=lo+k;
-    cs.forEach((c,i)=>{c.classList.toggle('near',Math.abs(i-pk)<1);const o=i===lo?1-k:i===lo+1?k:0,d=Math.abs(i-pk),size=thin+(open-thin)*o,cross=o>.0?1-(1-o)*.12:Math.max(.44,.88-(d-1)*.115);
-      c.style.cssText=`--c:${c.dataset.c};`+(tall?`height:${size}px;width:${Math.max(cross,.62)*100}%`:`width:${size}px;height:${cross*100}%`)+`;border-radius:${thin/2+(36-Math.min(36,thin/2))*o}px`;
-      const inn=c.firstElementChild,vis=ss(.55,.95,o);inn.style.opacity=vis;inn.style.visibility=vis>.02?'visible':'hidden';c.lastElementChild.style.opacity=1-ss(0,.3,o);c.lastElementChild.style.visibility=o>.5?'hidden':'visible';
-      if(o>.05){const go=clamp((f-i+(i?.42:0))/(i?.84:.42));$$('img[data-pan]',c).forEach(m=>{const v=m.parentNode.clientHeight,mx=Math.max(0,m.clientHeight-v);m.style.transform=`translateY(${-Math.min(mx,v*1.15)*ss(.12,1,go)}px)`})}});
-  });
-  cs.forEach((c,i)=>c.lastElementChild.addEventListener('click',()=>scrollTo({top:at(i),behavior:'smooth'})));
-  /* captures: the open project first, then the others one project at a time, nearest first */
-  const left=cs.map((c,i)=>[i,$$('.shots img',c)]);
-  new IntersectionObserver(async(e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();
-    while(left.length){left.sort((a,b)=>Math.abs(a[0]-here)-Math.abs(b[0]-here));await Promise.all(left.shift()[1].map(m=>{m.loading='eager';return m.decode().catch(()=>{})}))}},{rootMargin:'120% 0px'}).observe(wk);
-}
-/* big titles rise word by word, only those still below the fold */
+/* 3D gallery: the screens stand on a curve around the visitor and pass one by one, each slowing down in the middle.
+   A click, a swipe, an arrow or a name stops on that example; the button makes it turn again. The mouse or the keyboard on the example in the middle holds it. */
+const rg=$('[data-ring]');
+if(rg){const fl=$('.floor',rg),tabs=$$('[role=tab]',rg),pages=$$('.one',rg),hb=$('.hold',rg),K=.94,D=5.8,TAU=Math.PI*2;
+  const L=$$('li',fl).map((e,i)=>{const m=$('.scr img',e),k=$('.mir img',e);/* until the capture is there: its blurred copy */m.parentNode.style.background=`url(${k.src}) 0 0/100% auto`;return{e,i,m,k,a:m.getAttribute('height')/m.getAttribute('width'),r:parseFloat(e.style.getPropertyValue('--r'))||0,ph:0}}),N=L.length;
+  let u=0,v=0,n=0,p=0,to=null,run=!calm,held=false,seen=false,act=-1,raf=0,last=0,drag=null,moved=false,W,H,R,S,P,len=0;
+  try{if(sessionStorage.getItem('wbn-still')==='1')run=false}catch(e){}
+  const mod=x=>((x%N)+N)%N,spot=i=>L[mod(i)].c+Math.floor(i/N)*len,put=(e,k,x)=>e.style.setProperty(k,x);
+  const size=()=>{S=fl.clientWidth;const T=fl.clientHeight,phone=S<620;W=Math.min(T*.672/1.2,S*(phone?.68:.5));H=W*1.2;R=W*3.5;P=W*2.7;const gap=W*(phone?.17:.29);
+    put(rg,'--W',W+'px');put(rg,'--H',H+'px');put(rg,'--p',P+'px');put(rg,'--gap',gap+'px');put(rg,'--bar',Math.max(5,W*.03)+'px');
+    let c=0;L.forEach((o,i)=>{o.w=o.r?Math.min(W*1.42,S*.86):W;o.h=o.r?o.w/o.r:H;if(i)c+=o.w/2;o.c=c;c+=o.w/2+gap;put(o.e,'--w',o.w+'px');put(o.e,'--h',o.h+'px')});len=c+L[0].w/2};
+  const draw=()=>{const i=Math.floor(u),x=spot(i)+(spot(i+1)-spot(i))*(u-i);
+    L.forEach(o=>{let d=o.c-x;d-=Math.round(d/len)*len;const t=d/R,q=(Math.abs(d)-o.w/2)/R,z=R*(1-Math.cos(t)),off=q>0&&(q>1.2||R*Math.sin(q)*P/(P-R*(1-Math.cos(q)))>S/2+W*.2);
+      if(off){if(o.on){o.on=false;o.e.style.visibility='hidden'}/* out of sight: back to the top of its page */if(Math.abs(d)>W*3)o.ph=0;return}
+      if(!o.on){o.on=true;o.e.style.visibility='visible'}
+      o.e.style.transform=`translate3d(${(R*Math.sin(t)).toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${(-t*57.29578).toFixed(3)}deg)`;
+      const y=`translate3d(0,${(-o.max*(1-Math.cos(o.ph))*50).toFixed(3)}%,0)`;if(y!==o.y)o.m.style.transform=o.k.style.transform=o.y=y});
+    const a=mod(Math.round(u));if(a!==act){act=a;tabs.forEach((b,k)=>{b.setAttribute('aria-selected',k===a);b.tabIndex=k===a?0:-1;b.firstElementChild.firstElementChild.style.transform=''});pages.forEach((b,k)=>b.classList.toggle('on',k===a))}
+    tabs[a].firstElementChild.firstElementChild.style.transform=`scaleX(${run&&!held&&to===null?(p+.5)%1:1})`};
+  const fit=()=>{size();L.forEach(o=>o.max=Math.max(0,1-o.h/((o.w+6)*o.a)));draw()};
+  const busy=()=>seen&&(run||to!==null||drag);
+  const step=now=>{raf=0;/* the first frame can carry a time older than the click that asked for it */const dt=Math.min(.1,Math.max(.001,(now-last)/1000));last=now;
+    if(drag);else if(to!==null){/* critically damped spring */const w=6.2,k=Math.ceil(dt/.012),h=dt/k;for(let j=0;j<k;j++){v+=(-w*w*(u-to)-2*w*v)*h;u+=v*h}if(Math.abs(u-to)<.0006&&Math.abs(v)<.004){u=n=to;to=null;v=p=0;if(Math.abs(u)>N*50)u=n=mod(u)}}
+    else if(run&&!held){p+=dt/D;if(p>=1){p--;n++}u=n+p-K*Math.sin(TAU*p)/TAU;v=(1-K*Math.cos(TAU*p))/D}
+    /* the page shown on the screen in the middle scrolls gently */
+    const o=L[mod(Math.round(u))];if(run&&!drag&&o.max)o.ph+=dt*Math.min(.55,.3*o.h/(o.max*o.w*o.a));
+    draw();if(busy())raf=requestAnimationFrame(step)};
+  const wake=()=>{if(!raf&&busy()){last=performance.now();raf=requestAnimationFrame(step)}};
+  const say=()=>{const k=run?0:1;hb.lastElementChild.textContent=hb.dataset.say.split('|')[k];hb.setAttribute('aria-label',hb.dataset.long.split('|')[k]);hb.classList.toggle('off',!run)};
+  const go=x=>{run=false;say();if(calm||!seen){u=n=x;to=null;v=p=0;draw()}else{to=x;wake()}};
+  const pick=i=>{const c=to??Math.round(u);let d=mod(i-c);if(d>N/2)d-=N;go(c+d)},by=d=>go((to??Math.round(u))+d);
+  const hold=x=>{if(held===x)return;held=x;if(run){if(x)to=Math.round(u);wake()}},turn=x=>{if(x){run=true;held=false;say();wake()}else go(Math.round(u))};
+  rg.classList.add('on');fit();say();new ResizeObserver(fit).observe(fl);
+  hb.addEventListener('click',()=>turn(!run));$('.pv',rg).addEventListener('click',()=>by(-1));$('.nx',rg).addEventListener('click',()=>by(1));
+  tabs.forEach((b,i)=>{b.addEventListener('click',()=>pick(i));b.addEventListener('keydown',e=>{const k={ArrowRight:mod(i+1),ArrowLeft:mod(i-1),Home:0,End:N-1}[e.key];if(k!==undefined){e.preventDefault();pick(k);tabs[k].focus()}})});
+  /* the button that stops the films stops the gallery too */
+  pb.forEach(b=>b.addEventListener('click',()=>{if(on!==run)turn(on)}));
+  /* mouse: hold on the middle screen and on its text. Keyboard: hold as long as the focus is inside */
+  fl.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!drag)hold(e.target.closest('li')===L[mod(Math.round(u))].e)});fl.addEventListener('pointerleave',()=>hold(false));
+  const sy=$('.says',rg);sy.addEventListener('pointerenter',e=>e.pointerType==='mouse'&&hold(true));sy.addEventListener('pointerleave',()=>hold(false));
+  rg.addEventListener('focusin',e=>{if(e.target!==hb&&e.target.matches(':focus-visible'))hold(true)});rg.addEventListener('focusout',()=>hold(false));
+  /* drag and swipe */
+  fl.addEventListener('pointerdown',e=>{if(e.button)return;moved=false;const x0=e.clientX,y0=e.clientY,u0=u,id=e.pointerId;let px=x0,pt=e.timeStamp,sp=0;
+    const mv=e=>{if(e.pointerId!==id)return;const dx=e.clientX-x0;if(!moved){if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(e.clientY-y0))return;moved=true;drag=true;to=null;run=false;say();fl.setPointerCapture(id);wake()}
+      const s=W*(S<620?1.17:1.29);sp=.6*sp+.4*(-(e.clientX-px)/s/Math.max(.004,(e.timeStamp-pt)/1000));px=e.clientX;pt=e.timeStamp;u=u0-dx/s},
+    up=e=>{if(e.pointerId!==id)return;['pointermove','pointerup','pointercancel'].forEach((k,i)=>fl.removeEventListener(k,i?up:mv));if(drag){drag=null;if(e.timeStamp-pt>90)sp=0;v=sp;const t=Math.round(u+Math.max(-1.4,Math.min(1.4,sp*.22)));go(t)}};
+    fl.addEventListener('pointermove',mv);fl.addEventListener('pointerup',up);fl.addEventListener('pointercancel',up)});
+  fl.addEventListener('dragstart',e=>e.preventDefault());
+  fl.addEventListener('click',e=>{if(moved){moved=false;return}const li=e.target.closest('li');if(!li)return;const o=L.find(x=>x.e===li);o.i===mod(Math.round(u))?turn(!run):pick(o.i)});
+  new IntersectionObserver(e=>{seen=e[0].isIntersecting;wake()},{threshold:.2}).observe(fl);
+  /* captures: the one in the middle first, then its neighbours, two at a time */
+  new IntersectionObserver(async(e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();const far=i=>{const d=mod(i-Math.round(u));return Math.min(d,N-d)},left=[...L];
+    while(left.length){left.sort((a,b)=>far(a.i)-far(b.i));await Promise.all(left.splice(0,2).map(x=>{x.m.loading='eager';return x.m.decode().catch(()=>{})}))}},{rootMargin:'120% 0px'}).observe(fl);
+}/* big titles rise word by word, only those still below the fold */
 if(!calm){$$('main h2').forEach(h=>{if(h.getBoundingClientRect().top<innerHeight||h.children.length)return;
     h.setAttribute('aria-label',h.textContent);h.innerHTML=h.textContent.split(' ').map((w,i)=>`<span class="w" aria-hidden="true"><i style="--i:${i}"></i></span>`).join(' ');h.textContent;
     const ws=h.getAttribute('aria-label').split(' ');$$('i',h).forEach((x,i)=>x.textContent=ws[i]);h.classList.add('rise');

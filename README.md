@@ -8,6 +8,12 @@
 - `src/assets/` : styles, scripts, polices, logos et captures des projets. `p/*-s.webp` : versions légères des captures. `share/` : images affichées quand un lien est partagé.
 - `src/assets/v/` : les films 3D. Pour chaque film : `N.webp` (première image), `N.webm` (ordinateur, 1920 x 1080), `N-m.mp4` (téléphone et cartes en demi-largeur, 960 x 540). Chaque film est montré en entier, bord à bord, avec le texte dessous. Leur place est réglée dans `build.mjs` (`FILMS`, `EXPF`, `SVF`). Un nouveau film = un nouveau nom de fichier, car les navigateurs gardent les vidéos un mois.
 
+## La galerie 3D des projets
+- Elle tourne toute seule sur la page d'accueil et s'arrête sur l'exemple choisi : clic, glissement, flèches, noms ou clavier.
+- L'ordre est dans `content.mjs`, `gallery` : l'adresse courte d'un projet, ou `demo:` suivi du nom d'un site de démonstration (`demos`, juste au-dessus).
+- Captures : `src/assets/p/<projet>-d-s.webp` (800 x 2300, le haut du site) ou `demo-<nom>.webp`. Une capture plus large que haute donne un écran large.
+- `src/reflets.json` : les captures réduites à 36 pixels, pour le reflet au sol. Sans cette entrée, le reflet utilise la capture entière.
+
 Voir le site en local : `npx.cmd http-server dist -c-1` (sur Mac ou Linux : `npx http-server dist -c-1`), puis http://127.0.0.1:8080
 
 ## Mentions légales
