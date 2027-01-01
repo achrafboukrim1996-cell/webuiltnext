@@ -16,30 +16,22 @@ if(nl.length){const io=new IntersectionObserver(es=>es.forEach(e=>{const a=nl.fi
 
 /* projects: seven bars, the one you scroll to opens. The peak of the logo follows it. */
 const root=document.documentElement,ss=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},jobs=[];
-/* 3D films. The page carries the first image; the video is added when it comes near, moves only on screen, and can be paused.
-   loop: runs on its own. scroll and turn: follow the page (see below). Data saver, very slow connections and reduced motion: first image, and a play button. */
-const net=navigator.connection||{},films=$$('[data-film]'),SAY=root.lang==='en'?['Pause the videos','Play the videos','Pause the video','Play the video']:['Mettre les vidéos en pause','Lancer les vidéos','Mettre la vidéo en pause','Lancer la vidéo'];
-let light=calm||net.saveData||/2g/.test(net.effectiveType||''),still=false;try{still=sessionStorage.getItem('wbn-still')==='1'}catch(e){}
+/* 3D films. The page carries the first image; the video is added when it comes near, and moves only on screen.
+   Every .pause button stops or starts all the films. Data saver, very slow connections and reduced motion: still images until someone presses play. */
+const net=navigator.connection||{},films=$$('[data-film]'),pb=$$('.pause'),light=calm||net.saveData||/2g/.test(net.effectiveType||'');
+let on=!light;try{if(sessionStorage.getItem('wbn-still')==='1')on=false}catch(e){}
 const reel=f=>{if(f.v)return f.v;const im=$('img',f),v=f.v=document.createElement('video'),t=+f.dataset.t;
-  v.muted=v.defaultMuted=v.playsInline=true;v.loop=f.dataset.film==='loop';v.preload='auto';v.tabIndex=-1;v.disablePictureInPicture=v.disableRemotePlayback=true;v.setAttribute('aria-hidden','true');
-  v.src=im.src.replace('.webp',!matchMedia('(max-width:700px)').matches&&v.canPlayType('video/webm; codecs="vp9"')?'.webm':'-m.mp4');
+  v.muted=v.defaultMuted=v.playsInline=v.loop=true;v.preload='auto';v.tabIndex=-1;v.disablePictureInPicture=v.disableRemotePlayback=true;v.setAttribute('aria-hidden','true');
+  /* the small file is enough for phones and for half-width cards on ordinary screens */
+  v.src=im.src.replace('.webp',innerWidth>700&&f.clientWidth*devicePixelRatio>1000&&v.canPlayType('video/webm; codecs="vp9"')?'.webm':'-m.mp4');
   /* start on the very image already shown, then fade in: nothing jumps */
-  v.addEventListener('loadeddata',()=>{const on=()=>{f.classList.add('on');f.ready=true};if(t){v.addEventListener('seeked',on,{once:true});v.currentTime=t}else on()},{once:true});
-  im.after(v);if(!v.loop)v.play().then(()=>v.pause()).catch(()=>{});return v};
-const loops=films.filter(f=>f.dataset.film==='loop'),moves=f=>light?!!f.ask:!still;
-const sync=f=>{const go=moves(f);f.btn.classList.toggle('off',!go);f.btn.setAttribute('aria-label',SAY[(light?2:0)+(go?0:1)]);
-  if(f.see&&go)reel(f).play().catch(e=>{if(e.name==='NotAllowedError'&&!light){light=true;loops.forEach(sync)}});else if(f.v)f.v.pause()};
-if(films.length){loops.forEach(f=>{const b=f.btn=document.createElement('button');b.type='button';b.className='fbtn';
-    b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="pa" d="M9 5a1.8 1.8 0 0 1 1.8 1.800v10.400a1.8 1.8 0 0 1-3.6 0V6.800A1.8 1.8 0 0 1 9 5zm6 0a1.8 1.8 0 0 1 1.8 1.800v10.400a1.8 1.8 0 0 1-3.6 0V6.800A1.8 1.8 0 0 1 15 5z"/><path class="pl" d="M8 6.600v10.800a1.2 1.2 0 0 0 1.840 1l8.3-5.400a1.2 1.2 0 0 0 0-2L9.840 5.600A1.2 1.2 0 0 0 8 6.600z"/></svg>';
-    b.addEventListener('click',()=>{if(light)f.ask=!f.ask;else{still=!still;try{sessionStorage.setItem('wbn-still',still?'1':'0')}catch(e){}}loops.forEach(sync)});(f.closest('.panel')||f).append(b);sync(f)});
-  const start=()=>{const near=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const f=e.target;if(f.dataset.film==='loop'?moves(f):!light){near.unobserve(f);reel(f)}}),{rootMargin:'60% 0px'}),
-      seen=new IntersectionObserver(es=>es.forEach(e=>{e.target.see=e.isIntersecting;sync(e.target)}),{threshold:.35});films.forEach(f=>near.observe(f));loops.forEach(f=>seen.observe(f))};
+  v.addEventListener('loadeddata',()=>{const go=()=>f.classList.add('on');if(t){v.addEventListener('seeked',go,{once:true});v.currentTime=t}else go()},{once:true});
+  im.after(v);return v};
+const say=()=>pb.forEach(b=>{b.textContent=b.dataset.say.split('|')[on?0:1]});
+const sync=()=>{films.forEach(f=>{if(on&&f.near)reel(f);if(!f.v)return;if(on&&f.see)f.v.play().catch(e=>{if(e.name==='NotAllowedError'&&on){on=false;sync()}});else f.v.pause()});say()};
+if(films.length){pb.forEach(b=>{b.hidden=false;b.addEventListener('click',()=>{on=!on;if(!light)try{sessionStorage.setItem('wbn-still',on?'0':'1')}catch(e){}sync()})});say();
+  const start=()=>{const eye=(k,o)=>{const io=new IntersectionObserver(es=>{es.forEach(e=>e.target[k]=e.isIntersecting);sync()},o);films.forEach(f=>io.observe(f))};eye('near',{rootMargin:'60% 0px'});eye('see',{threshold:.3})};
   document.readyState==='complete'?start():addEventListener('load',start,{once:true});}
-/* a film that follows the page. These films read the same forwards and backwards, so going back plays the mirrored half: never a jerky rewind */
-const follow=(f,goal)=>{f.goal=goal;if(!f.ready||f.busy)return;f.busy=true;const v=f.v,T=v.duration,step=()=>{if(v.seeking)return requestAnimationFrame(step);
-    const c=v.currentTime,fwd=c<=T/2,d=f.goal-(fwd?c:T-c);if(Math.abs(d)<.03){v.pause();f.busy=false;return}
-    if(f.jump)v.currentTime=f.goal;else{if(d>0!==fwd)v.currentTime=T-c;v.playbackRate=Math.min(4,Math.max(.3,Math.abs(d)*6));if(v.paused)v.play().catch(e=>{if(e.name==='NotAllowedError')f.jump=true})}
-    requestAnimationFrame(step)};step()};
 const wk=$('.work');
 if(wk&&!calm&&innerHeight>=560){
   const st=$('.work-stage',wk),cs=$$('.cap',wk),N=cs.length;let here=0;wk.classList.add('on');wk.style.setProperty('--n',N);
@@ -61,26 +53,11 @@ if(wk&&!calm&&innerHeight>=560){
   new IntersectionObserver(async(e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();
     while(left.length){left.sort((a,b)=>Math.abs(a[0]-here)-Math.abs(b[0]-here));await Promise.all(left.shift()[1].map(m=>{m.loading='eager';return m.decode().catch(()=>{})}))}},{rootMargin:'120% 0px'}).observe(wk);
 }
-/* method: the four screens of the film close into one site as the steps go by */
-const mk=$('.make');
-if(mk&&!calm&&innerHeight>=560){mk.classList.add('on');const li=$$('.steps li',mk),mf=$('.film',mk);
-  jobs.push(()=>{const b=mk.getBoundingClientRect(),vh=innerHeight;if(b.bottom<-vh||b.top>vh*1.5)return;
-    const f=clamp(-b.top/(b.height-vh))*3.6;follow(mf,3.44*ss(.15,3.2,f));
-    const a=Math.min(3,Math.max(0,Math.floor(f+.2)));li.forEach((x,i)=>x.classList.toggle('now',i===a));mk.dataset.step=a;});}
 /* big titles rise word by word, only those still below the fold */
 if(!calm){$$('main h2').forEach(h=>{if(h.getBoundingClientRect().top<innerHeight||h.children.length)return;
     h.setAttribute('aria-label',h.textContent);h.innerHTML=h.textContent.split(' ').map((w,i)=>`<span class="w" aria-hidden="true"><i style="--i:${i}"></i></span>`).join(' ');h.textContent;
     const ws=h.getAttribute('aria-label').split(' ');$$('i',h).forEach((x,i)=>x.textContent=ws[i]);h.classList.add('rise');
     new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){h.classList.add('in');o.disconnect()}},{rootMargin:'0px 0px -12% 0px'}).observe(h)});
-  /* agency: the glass bars turn until they face us as the logo, the photo fills them, then they grow until they are the whole screen */
-  const ag=$('.agency');if(ag&&innerHeight>=560){ag.classList.add('on');const ph=$('.photo',ag),im=$('img',ph),tx=$('.in',ag),fl=$('.film',ag),FACE=+fl.dataset.t,X=[500,697.5,893.7,1090,1287.5],Y=[437,285,150,285,437]; /* inside of the five tubes, in pixels of the 1920 x 1080 film */
-    jobs.push(()=>{const b=ag.getBoundingClientRect(),H=innerHeight,W=ph.clientWidth;if(b.top>H||b.bottom<0)return;
-      const f=clamp(-b.top/(b.height-H)),near=clamp(1-b.top/H),g=ss(.13,.66,f),s=Math.min(H*.7/819,W*.86/921)*(.8+.2*near);let d='';
-      follow(fl,FACE+(3.44-FACE)*(1-ss(.1,.96,near)));fl.style.transform=`translate(${W/2-960.7*s}px,${H/2-559.5*s}px) scale(${s})`;fl.style.opacity=1-ss(.13,.3,f);
-      if(g<1)for(let i=0;i<5;i++){const w0=133.5*s,h0=531*s,x0=W/2+(X[i]-960.7)*s,y0=H/2+(Y[i]-559.5)*s,w=w0+(W/5+2-w0)*g,h=h0+(H*1.02-h0)*g,x=x0+(i*W/5-1-x0)*g,y=y0+(-H*.01-y0)*g,r=Math.min(w,h)/2*(1-ss(.75,1,g));
-        d+=`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`}
-      ph.style.clipPath=g<1?`path("${d}")`:'none';ph.style.opacity=ss(.02,.12,f);im.style.transform=`scale(${1.35-.3*ss(0,.8,f)})`;
-      const v=ss(.58,.82,f);ag.style.setProperty('--v',v);tx.style.opacity=v;tx.style.transform=`translateY(${(1-v)*70}px)`;});}
   /* section edges: neon bars hang over the next section, or rise into the one before */
   $$('.drip').forEach(d=>{const up=!!d.closest('.go'),cs=$$('i',d),K=[.55,.82,1,.82,.55];jobs.push(()=>{const b=d.parentNode.getBoundingClientRect(),H=innerHeight,y=up?b.top:b.bottom;if(y<-H*.6||y>H*1.6)return;
     const q=clamp((H*1.05-y)/(H*.8));cs.forEach((c,i)=>c.style.height=Math.max(0,(up?1-q:q)*K[i]*H*(d.dataset.r||.42))+'px')})});}
